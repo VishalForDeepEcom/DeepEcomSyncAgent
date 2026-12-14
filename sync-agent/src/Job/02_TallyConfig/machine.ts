@@ -158,8 +158,9 @@ export const TallyConfigMachine = createMachine(
 				id: "wrongCompany",
 				invoke: {
 					src: fromPromise(async () => {
+						// "NEEDS_HELP:" parks the job for a human instead of failing it.
 						throw new Error(
-							"02_TallyConfig: wrong company is open in Tally (Wrong Company Selected)"
+							"NEEDS_HELP: Wrong company is open in Tally (Wrong Company Selected). Open the right company in Tally, then press Resume."
 						);
 					}),
 				},

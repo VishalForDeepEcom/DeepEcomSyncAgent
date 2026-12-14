@@ -5,20 +5,28 @@ import { TallyConfigMachine } from "./02_TallyConfig/machine";
 import { LedgerTableMachine } from "./03_Ledger/table/machine";
 import { LedgerPostMachine } from "./03_Ledger/post/machine";
 import { SyncMachine } from "./04_Sync/machine";
+import {
+	waitForReconcile,
+	watchReconcile,
+	type ReconcileHolder,
+} from "../reconcile";
 
 // One job = one trip through the sync wizard.
 // input: { browserContext, job: { _id, syncUrl }, config }
-// output: { jobId, status: "done" | "failed", error }
+// output: { jobId, status: "done" | "failed", error, reconciliation }
+// `reconciliation` is the table the wizard logs to the console (null if it never did).
 export const JobMachine = createMachine({
 	context: ({ input }: { input: any }) => ({
 		input,
 		page: undefined as any,
 		error: "",
+		reconcile: { rows: null } as ReconcileHolder,
 	}),
 	output: ({ context }: any) => ({
 		jobId: context.input.job._id,
 		status: context.error === "" ? "done" : "failed",
 		error: context.error,
+		reconciliation: context.reconcile.rows,
 	}),
 	initial: "running",
 	states: {
@@ -47,13 +55,18 @@ export const JobMachine = createMachine({
 								);
 							}
 							const page = await input.browserContext.newPage();
+							// Before goto: the console log can come at any moment.
+							watchReconcile(page, input.reconcile);
 							await page.bringToFront();
 							await page.goto(input.job.syncUrl, {
 								waitUntil: "domcontentloaded",
 							});
 							return page;
 						}),
-						input: ({ context }: any) => context.input,
+						input: ({ context }: any) => ({
+							...context.input,
+							reconcile: context.reconcile,
+						}),
 						onDone: {
 							actions: [assign(({ event }: any) => ({ page: event.output }))],
 							target: "fetchData",
@@ -107,9 +120,25 @@ export const JobMachine = createMachine({
 							page: context.page,
 							config: context.input.config,
 						}),
-						onDone: "#closePage",
+						onDone: "#collectReconcile",
 					},
 				},
+			},
+		},
+		// The reconciliation log normally arrives before "Completed" enables; give
+		// it a few seconds more, then move on (the job is still done without it).
+		collectReconcile: {
+			id: "collectReconcile",
+			invoke: {
+				src: fromPromise(async ({ input }: any) => {
+					await waitForReconcile(
+						input.reconcile,
+						input.input.config.reconcileWaitMs ?? 0
+					);
+				}),
+				input: ({ context }: any) => context,
+				onDone: "closePage",
+				onError: "closePage",
 			},
 		},
 		closePage: {

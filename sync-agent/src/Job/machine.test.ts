@@ -155,7 +155,12 @@ describe("JobMachine", () => {
 		});
 		actor.start();
 		const output: any = await toPromise(actor);
-		expect(output).toEqual({ jobId: job._id, status: "done", error: "" });
+		expect(output).toEqual({
+		jobId: job._id,
+		status: "done",
+		error: "",
+		reconciliation: null,
+	});
 		expect(wizard.stage).toBe("sync");
 		expect([...wizard.checked].sort()).toEqual([0, 1]);
 		expect(wizard.closed).toBe(true);

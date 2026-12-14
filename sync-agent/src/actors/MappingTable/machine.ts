@@ -170,8 +170,9 @@ export const MappingTableMachine = createMachine({
 					const notTrue = cells
 						.filter((cell: any) => cell.text !== "true")
 						.map((cell: any) => cell.id);
+					// A human has to fix the mapping, so this parks the job as NEEDS_HELP.
 					throw new Error(
-						`${input.name}: Next still disabled after Enter on ${input.rows} rows. Not true: [${notTrue.join(", ")}] (${cells.length} checkbox cells in the page)`
+						`NEEDS_HELP: ${input.name}: some mapping rows could not be ticked (Next still disabled after Enter on ${input.rows} rows). Fix the mapping on the VM, then press Resume. Not true: [${notTrue.join(", ")}] (${cells.length} checkbox cells in the page)`
 					);
 				}),
 				input: ({ context }: any) => ({ ...context.input, rows: context.rows }),

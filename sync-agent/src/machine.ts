@@ -2,14 +2,44 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { assign, createMachine, fromPromise } from "xstate";
 import { JobMachine } from "./Job/machine";
+import {
+	claimNext,
+	countByStatus,
+	countMismatches,
+	hasQueued,
+	openQueue,
+	reportResult,
+	requeueStale,
+} from "./queue";
+import {
+	clearLoginAlerts,
+	notifyFailed,
+	notifyLogin,
+	notifyMismatch,
+	notifyNeedsHelp,
+	notifySummary,
+} from "./notify";
 
 // Agent: start the browser, make sure DeepEcom and Tally are logged in, run the
 // jobs one after another. Logging in is manual for now.
+//
+// Two modes:
+//  - file mode (default): run every job in JOBS_FILE, then exit.
+//  - queue mode (JOBS_MONGO_URI set): keep running, claim QUEUED jobs from the
+//    Mongo jobs collection and write the outcome back onto each job.
 export const AgentMachine = createMachine(
 	{
 		context: () => ({
 			config: {
 				jobsFile: process.env.JOBS_FILE ?? "jobs.json",
+				queue: {
+					uri: process.env.JOBS_MONGO_URI ?? "",
+					db: process.env.JOBS_DB ?? "",
+					coll: process.env.JOBS_COLL ?? "",
+					resultsColl: process.env.RESULTS_COLL?.trim() || "syncResults",
+					pollMs: Number(process.env.QUEUE_POLL_MS ?? 2000),
+					leaseMs: Number(process.env.JOB_LEASE_MS ?? 2 * 60 * 60 * 1000),
+				},
 				userDataDir: process.env.USER_DATA_DIR ?? "./browser-profile",
 				extensionPath: process.env.EXTENSION_PATH ?? "",
 				deepecomUrl: process.env.DEEPECOM_URL ?? "https://dev.deepecom.com",
@@ -24,23 +54,43 @@ export const AgentMachine = createMachine(
 				stepTimeoutMs: Number(process.env.STEP_TIMEOUT_MS ?? 180000),
 				syncTimeoutMs: Number(process.env.SYNC_TIMEOUT_MS ?? 1800000),
 				mappingMaxRows: Number(process.env.MAPPING_MAX_ROWS ?? 200),
+				reconcileWaitMs: Number(process.env.RECONCILE_WAIT_MS ?? 10000),
 			},
 			jobs: [] as any[],
 			index: 0,
 			results: [] as any[],
 			browserContext: undefined as any,
+			queue: undefined as any,
+			lastResult: undefined as any,
 		}),
 		output: ({ context }: any) => context.results,
 		initial: "loadJobs",
 		states: {
 			loadJobs: {
 				invoke: {
-					src: fromPromise(async ({ input }: any) =>
-						JSON.parse(await readFile(input.jobsFile, "utf8"))
-					),
+					src: fromPromise(async ({ input }: any) => {
+						if (input.queue.uri) {
+							if (!input.queue.db || !input.queue.coll) {
+								throw new Error("JOBS_DB and JOBS_COLL must be set");
+							}
+							const queue = await openQueue(input.queue);
+							// Jobs this machine was running when it last stopped.
+							await requeueStale(queue, false);
+							return { jobs: [], queue };
+						}
+						return {
+							jobs: JSON.parse(await readFile(input.jobsFile, "utf8")),
+							queue: undefined,
+						};
+					}),
 					input: ({ context }: any) => context.config,
 					onDone: {
-						actions: [assign(({ event }: any) => ({ jobs: event.output }))],
+						actions: [
+							assign(({ event }: any) => ({
+								jobs: event.output.jobs,
+								queue: event.output.queue,
+							})),
+						],
 						target: "launchBrowser",
 					},
 				},
@@ -83,12 +133,52 @@ export const AgentMachine = createMachine(
 			},
 			pickJob: {
 				always: [
+					{ guard: ({ context }: any) => !!context.queue, target: "waitForJob" },
 					{
 						guard: ({ context }: any) => context.index >= context.jobs.length,
 						target: "closeBrowser",
 					},
 					{ target: "checkDeepEcom" },
 				],
+			},
+			// Queue mode: idle until a QUEUED job exists. Nothing is claimed yet, so
+			// the logins are checked right before a job really starts.
+			waitForJob: {
+				invoke: {
+					src: fromPromise(async ({ input }: any) => {
+						const { queue, config } = input;
+						let announced = false;
+						for (;;) {
+							await requeueStale(queue, true);
+							if (await hasQueued(queue)) return;
+							if (!announced) {
+								console.log("[agent] waiting for queued jobs...");
+								announced = true;
+							}
+							await new Promise((r) => setTimeout(r, config.queue.pollMs));
+						}
+					}),
+					input: ({ context }: any) => context,
+					onDone: "checkDeepEcom",
+				},
+			},
+			claimJob: {
+				invoke: {
+					src: fromPromise(async ({ input }: any) =>
+						claimNext(input.queue, input.config.queue.leaseMs)
+					),
+					input: ({ context }: any) => context,
+					onDone: [
+						// Another agent (or Remove in the SPA) got there first.
+						{ guard: ({ event }: any) => !event.output, target: "waitForJob" },
+						{
+							actions: [
+								assign(({ event }: any) => ({ jobs: [event.output], index: 0 })),
+							],
+							target: "runJob",
+						},
+					],
+				},
 			},
 			// Both logins are checked by API, never through the UI.
 			checkDeepEcom: {
@@ -110,8 +200,10 @@ export const AgentMachine = createMachine(
 					onDone: "checkTally",
 					onError: {
 						actions: [
-							({ event }: any) =>
-								console.log(`[agent] waiting for login: ${event.error.message}`),
+							({ event }: any) => {
+								console.log(`[agent] waiting for login: ${event.error.message}`);
+								void notifyLogin("DeepEcom is not logged in", event.error.message);
+							},
 						],
 						target: "waitForLogin",
 					},
@@ -130,11 +222,21 @@ export const AgentMachine = createMachine(
 						}
 					}),
 					input: ({ context }: any) => context.config,
-					onDone: "runJob",
+					onDone: [
+						{
+							guard: ({ context }: any) => !!context.queue,
+							// Both logins are fine: the next outage should alert straight away.
+							actions: [() => clearLoginAlerts()],
+							target: "claimJob",
+						},
+						{ actions: [() => clearLoginAlerts()], target: "runJob" },
+					],
 					onError: {
 						actions: [
-							({ event }: any) =>
-								console.log(`[agent] waiting for login: ${event.error.message}`),
+							({ event }: any) => {
+								console.log(`[agent] waiting for login: ${event.error.message}`);
+								void notifyLogin("Tally is not reachable", event.error.message);
+							},
 						],
 						target: "waitForLogin",
 					},
@@ -142,6 +244,39 @@ export const AgentMachine = createMachine(
 			},
 			waitForLogin: {
 				after: { LOGIN_RETRY: "checkDeepEcom" },
+			},
+			// Queue mode: write the outcome back onto the job.
+			reportJob: {
+				invoke: {
+					src: fromPromise(async ({ input }: any) => {
+						const { queue, lastResult } = input;
+						const outcome = await reportResult(queue, lastResult);
+						// null: the job was removed or the session cleared meanwhile.
+						if (!outcome) return;
+						if (outcome.status === "NEEDS_HELP") {
+							await notifyNeedsHelp(lastResult.job, outcome.reason);
+						} else if (outcome.status === "FAILED") {
+							await notifyFailed(lastResult.job, outcome.reason);
+						} else if (outcome.status === "DONE" && outcome.summary?.hasMismatch) {
+							// The job stays Done; a person is told about the numbers.
+							await notifyMismatch(lastResult.job, outcome.summary, outcome.rows ?? []);
+						}
+						// Last job of the run: one summary.
+						const counts = await countByStatus(queue);
+						if (!counts.QUEUED && !counts.RUNNING && !counts.DRAFT) {
+							await notifySummary(counts, await countMismatches(queue));
+						}
+					}),
+					input: ({ context }: any) => context,
+					onDone: "pickJob",
+					onError: {
+						actions: [
+							({ event }: any) =>
+								console.error(`[agent] could not report result: ${event.error?.message}`),
+						],
+						target: "pickJob",
+					},
+				},
 			},
 			runJob: {
 				entry: [
@@ -166,11 +301,18 @@ export const AgentMachine = createMachine(
 							assign(({ context, event }: any) => ({
 								results: [...context.results, event.output],
 								index: context.index + 1,
+								lastResult: { ...event.output, job: context.jobs[context.index] },
 							})),
 						],
-						target: "pickJob",
+						target: "afterJob",
 					},
 				},
+			},
+			afterJob: {
+				always: [
+					{ guard: ({ context }: any) => !!context.queue, target: "reportJob" },
+					{ target: "pickJob" },
+				],
 			},
 			closeBrowser: {
 				invoke: {
