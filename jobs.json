@@ -1,0 +1,54 @@
+[
+	{
+	  "_id": "1002::UEX::2025-01",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDEtMDEmZW5kRGF0ZT0yMDI1LTAxLTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-02",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDItMDEmZW5kRGF0ZT0yMDI1LTAyLTI4JnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-03",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDMtMDEmZW5kRGF0ZT0yMDI1LTAzLTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-04",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDQtMDEmZW5kRGF0ZT0yMDI1LTA0LTMwJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-05",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDUtMDEmZW5kRGF0ZT0yMDI1LTA1LTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-06",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDYtMDEmZW5kRGF0ZT0yMDI1LTA2LTMwJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-07",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDctMDEmZW5kRGF0ZT0yMDI1LTA3LTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-08",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDgtMDEmZW5kRGF0ZT0yMDI1LTA4LTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-09",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMDktMDEmZW5kRGF0ZT0yMDI1LTA5LTMwJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-10",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMTAtMDEmZW5kRGF0ZT0yMDI1LTEwLTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-11",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMTEtMDEmZW5kRGF0ZT0yMDI1LTExLTMwJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2025-12",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjUtMTItMDEmZW5kRGF0ZT0yMDI1LTEyLTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	},
+	{
+	  "_id": "1002::UEX::2026-01",
+	  "syncUrl": "https://dev.deepecom.com/accounting/tally?token=cm91dGVUeXBlPXRhbGx5Jm1vZHVsZT1VRVgmY2xpZW50SWQ9MTAwMiZjb21wYW55PVBVTVBNT00mc3RhcnREYXRlPTIwMjYtMDEtMDEmZW5kRGF0ZT0yMDI2LTAxLTMxJnBlcmlvZFJhbmdlPWZhbHNlJnN0YXR1cz1QRU5ESU5HJm1vZGU9TWFudWFsJm1hcmtldHBsYWNlPXVuZGVmaW5lZA=="
+	}
+  ]
