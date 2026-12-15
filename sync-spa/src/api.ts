@@ -52,6 +52,9 @@ export type ReconcileRow = {
 	marketplace: string;
 	transactionType: string;
 	transactions: number;
+	/** Settlements (ST) only. */
+	transactionId?: string;
+	narration?: string;
 	dataAmount: number;
 	tallyAmount: number;
 	difference: number;
@@ -91,13 +94,25 @@ export type ResultFilters = {
 	q: string;
 	period: string;
 	status: string;
+	module: string;
 	mismatch: boolean;
 	page: number;
 };
 
+export type VmStatus = {
+	instanceId: string;
+	powerState: string;
+	publicIp: string | null;
+	publicDns: string | null;
+	agent: {
+		alive: boolean;
+		agentId: string | null;
+		status: string | null;
+		updatedAt: string | null;
+	};
+};
+
 export const api = {
-	login: (email: string, password: string) =>
-		request<User>("POST", "/api/auth/login", { email, password }),
 	logout: () => request<{ ok: true }>("POST", "/api/auth/logout"),
 	me: () => request<User>("GET", "/api/auth/me"),
 	modules: () => request<ModuleInfo[]>("GET", "/api/modules"),
@@ -112,6 +127,7 @@ export const api = {
 		if (f.q.trim()) p.set("q", f.q.trim());
 		if (f.period) p.set("period", f.period);
 		if (f.status) p.set("status", f.status);
+		if (f.module) p.set("module", f.module);
 		if (f.mismatch) p.set("mismatch", "true");
 		return request<{ items: ResultDoc[]; total: number; page: number; pageSize: number }>(
 			"GET",
@@ -128,4 +144,11 @@ export const api = {
 		request<{ ok: true }>("DELETE", `/api/jobs/${encodeURIComponent(id)}`),
 	resumeJob: (id: string) =>
 		request<{ ok: true }>("POST", `/api/jobs/${encodeURIComponent(id)}/resume`),
+	vm: () => request<VmStatus>("GET", "/api/vm"),
+	vmStart: () => request<VmStatus>("POST", "/api/vm/start"),
+	vmStop: (force = false) =>
+		request<VmStatus>(
+			"POST",
+			force ? "/api/vm/stop?force=1" : "/api/vm/stop"
+		),
 };

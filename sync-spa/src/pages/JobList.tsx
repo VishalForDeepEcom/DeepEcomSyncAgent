@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type Job, type Session } from "../api";
+import { useLayout } from "../components/Layout";
 import { monthLabel, STATUS_PILL } from "../helpers";
 
 const POLL_MS = 2000;
 
 export default function JobList() {
 	const navigate = useNavigate();
+	const { agentReady } = useLayout();
 	const [session, setSession] = useState<Session>(null);
 	const [jobs, setJobs] = useState<Job[]>([]);
 	const [loaded, setLoaded] = useState(false);
@@ -52,7 +54,7 @@ export default function JobList() {
 		.filter(Boolean)
 		.join(", ");
 
-	const title = session ? `${session.module === "EX" ? "Expenses" : session.module}, ${monthLabel(session.period)}` : "Jobs";
+	const title = session ? `${({ EX: "Expenses", ST: "Settlements" } as Record<string, string>)[session.module] ?? session.module}, ${monthLabel(session.period)}` : "Jobs";
 
 	return (
 		<>
@@ -65,19 +67,31 @@ export default function JobList() {
 				</div>
 				<div className="actions">
 					{drafts > 0 && (
-						<button className="btn primary" onClick={act(api.startRun)}>
+						<button
+							className="btn primary"
+							disabled={!agentReady}
+							title={
+								agentReady
+									? undefined
+									: "Start the agent VM and wait until the agent is ready"
+							}
+							onClick={act(api.startRun)}
+						>
 							Start run
 						</button>
 					)}
 					<button className="btn" onClick={() => navigate("/new")}>
 						New run
 					</button>
-					<button className="btn" disabled title="Coming soon">
-						Stop VM
-					</button>
 				</div>
 			</div>
 
+			{drafts > 0 && !agentReady && (
+				<div className="note">
+					Agent is not ready. Use <strong>Start VM</strong> in the sidebar, then wait
+					until it shows Agent ready before starting the run.
+				</div>
+			)}
 			{error && <div className="error">{error}</div>}
 
 			<div className="card jobs" style={{ overflow: "hidden" }}>

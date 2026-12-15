@@ -65,8 +65,19 @@ export const resultsColl = () =>
 		.db(config.jobs.db)
 		.collection(config.jobs.resultsColl);
 
+// Users collection uses email string as `_id` (same as the Tally web app).
+export type UserDoc = {
+	_id: string;
+	role?: string;
+	userDisplayName?: string;
+	erpClients?: Array<{ clientId: number; clientName: string }>;
+	[key: string]: unknown;
+};
+
 export const usersColl = () =>
-	client(config.users.uri).db(config.users.db).collection(config.users.coll);
+	client(config.users.uri)
+		.db(config.users.db)
+		.collection<UserDoc>(config.users.coll);
 
 export const transColl = (name: string) =>
 	client(config.trans.uri).db(config.trans.db).collection(name);

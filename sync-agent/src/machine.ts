@@ -18,6 +18,7 @@ import {
 	notifyMismatch,
 	notifyNeedsHelp,
 	notifySummary,
+	notifyTallyStartNeeded,
 } from "./notify";
 
 // Agent: start the browser, make sure DeepEcom and Tally are logged in, run the
@@ -37,6 +38,8 @@ export const AgentMachine = createMachine(
 					db: process.env.JOBS_DB ?? "",
 					coll: process.env.JOBS_COLL ?? "",
 					resultsColl: process.env.RESULTS_COLL?.trim() || "syncResults",
+					agentStatusColl:
+						process.env.AGENT_STATUS_COLL?.trim() || "agentStatus",
 					pollMs: Number(process.env.QUEUE_POLL_MS ?? 2000),
 					leaseMs: Number(process.env.JOB_LEASE_MS ?? 2 * 60 * 60 * 1000),
 				},
@@ -49,6 +52,8 @@ export const AgentMachine = createMachine(
 					address: process.env.TALLY_ADDRESS ?? "",
 					port: process.env.TALLY_PORT ?? "",
 					versionLabel: process.env.TALLY_VERSION_LABEL ?? "",
+					// How long each Tally reachability probe waits before failing.
+					checkTimeoutMs: Number(process.env.TALLY_CHECK_TIMEOUT_MS ?? 10_000),
 				},
 				loginRetryMs: Number(process.env.LOGIN_RETRY_MS ?? 10000),
 				stepTimeoutMs: Number(process.env.STEP_TIMEOUT_MS ?? 180000),
@@ -115,10 +120,24 @@ export const AgentMachine = createMachine(
 						// Tabs for manual login.
 						const first =
 							browserContext.pages()[0] ?? (await browserContext.newPage());
-						await first.goto(input.deepecomUrl);
+						await first.goto(input.deepecomUrl, {
+							waitUntil: "domcontentloaded",
+							timeout: 120_000,
+						});
+						// Optional helper tab. Never kill the agent if Tally cloud is
+						// unreachable from this host (common on a locked-down EC2).
 						if (input.tallyCloudUrl) {
-							const second = await browserContext.newPage();
-							await second.goto(input.tallyCloudUrl);
+							try {
+								const second = await browserContext.newPage();
+								await second.goto(input.tallyCloudUrl, {
+									waitUntil: "domcontentloaded",
+									timeout: 30_000,
+								});
+							} catch (err: any) {
+								console.warn(
+									`[agent] TALLY_CLOUD_URL open failed (continuing): ${err?.message ?? err}`
+								);
+							}
 						}
 						return browserContext;
 					}),
@@ -212,13 +231,23 @@ export const AgentMachine = createMachine(
 			checkTally: {
 				invoke: {
 					src: fromPromise(async ({ input }: any) => {
-						const { protocol, address, port } = input.tallyConfig;
-						const res = await fetch(`${protocol}://${address}:${port}/`, {
-							signal: AbortSignal.timeout(5000),
-						});
+						const { protocol, address, port, checkTimeoutMs } = input.tallyConfig;
+						const url = `${protocol}://${address}:${port}/`;
+						let res: Response;
+						try {
+							res = await fetch(url, {
+								signal: AbortSignal.timeout(checkTimeoutMs),
+							});
+						} catch (err: any) {
+							throw new Error(
+								`Tally did not respond within ${checkTimeoutMs / 1000}s at ${url} (${err?.message ?? err})`
+							);
+						}
 						const text = await res.text();
 						if (!text.includes("TallyPrime Server is Running")) {
-							throw new Error("Tally is not logged in / not running");
+							throw new Error(
+								`Tally is reachable at ${url} but not ready (company not logged in / server not running)`
+							);
 						}
 					}),
 					input: ({ context }: any) => context.config,
@@ -234,8 +263,8 @@ export const AgentMachine = createMachine(
 					onError: {
 						actions: [
 							({ event }: any) => {
-								console.log(`[agent] waiting for login: ${event.error.message}`);
-								void notifyLogin("Tally is not reachable", event.error.message);
+								console.log(`[agent] waiting for Tally: ${event.error.message}`);
+								void notifyTallyStartNeeded(event.error.message);
 							},
 						],
 						target: "waitForLogin",

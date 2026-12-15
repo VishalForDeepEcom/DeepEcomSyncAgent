@@ -1,10 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { assign, createMachine, fromPromise } from "xstate";
-import { FetchDataMachine } from "./01_FetchData/machine";
-import { TallyConfigMachine } from "./02_TallyConfig/machine";
-import { LedgerTableMachine } from "./03_Ledger/table/machine";
-import { LedgerPostMachine } from "./03_Ledger/post/machine";
-import { SyncMachine } from "./04_Sync/machine";
+import { UEXMachine } from "../modules/UEX/machine";
+import { USTMachine } from "../modules/UST/machine";
 import {
 	waitForReconcile,
 	watchReconcile,
@@ -19,6 +16,8 @@ export const JobMachine = createMachine({
 	context: ({ input }: { input: any }) => ({
 		input,
 		page: undefined as any,
+		module: "",
+		clientId: "" as string | number,
 		error: "",
 		reconcile: { rows: null } as ReconcileHolder,
 	}),
@@ -61,66 +60,73 @@ export const JobMachine = createMachine({
 							await page.goto(input.job.syncUrl, {
 								waitUntil: "domcontentloaded",
 							});
-							return page;
+							// The wizard module (UEX, UST, ...) is inside the base64 token.
+							const token =
+								new URL(input.job.syncUrl).searchParams.get("token") ?? "";
+							const params = new URLSearchParams(
+								Buffer.from(token, "base64").toString("utf8")
+							);
+							// The queue job carries clientId; fall back to the token's.
+							return {
+								page,
+								module: params.get("module") ?? "",
+								clientId: input.job.clientId ?? params.get("clientId") ?? "",
+							};
 						}),
 						input: ({ context }: any) => ({
 							...context.input,
 							reconcile: context.reconcile,
 						}),
 						onDone: {
-							actions: [assign(({ event }: any) => ({ page: event.output }))],
-							target: "fetchData",
+							actions: [
+								assign(({ event }: any) => ({
+									page: event.output.page,
+									module: event.output.module,
+									clientId: event.output.clientId,
+								})),
+							],
+							target: "pickModule",
 						},
 					},
 				},
-				fetchData: {
-					invoke: {
-						src: FetchDataMachine,
-						input: ({ context }: any) => ({
-							page: context.page,
-							config: context.input.config,
-						}),
-						onDone: "tallyConfig",
-					},
+				// Which wizard is on the other end of the syncUrl? One state per module.
+				pickModule: {
+					always: [
+						{ guard: ({ context }: any) => context.module === "UEX", target: "UEX" },
+						{ guard: ({ context }: any) => context.module === "UST", target: "UST" },
+						{ target: "unsupportedModule" },
+					],
 				},
-				tallyConfig: {
+				UST: {
 					invoke: {
-						src: TallyConfigMachine,
+						src: USTMachine,
 						input: ({ context }: any) => ({
 							page: context.page,
 							config: context.input.config,
-						}),
-						onDone: "ledgerTable",
-					},
-				},
-				ledgerTable: {
-					invoke: {
-						src: LedgerTableMachine,
-						input: ({ context }: any) => ({
-							page: context.page,
-							config: context.input.config,
-						}),
-						onDone: "ledgerPost",
-					},
-				},
-				ledgerPost: {
-					invoke: {
-						src: LedgerPostMachine,
-						input: ({ context }: any) => ({
-							page: context.page,
-							config: context.input.config,
-						}),
-						onDone: "sync",
-					},
-				},
-				sync: {
-					invoke: {
-						src: SyncMachine,
-						input: ({ context }: any) => ({
-							page: context.page,
-							config: context.input.config,
+							clientId: context.clientId,
 						}),
 						onDone: "#collectReconcile",
+					},
+				},
+				UEX: {
+					invoke: {
+						src: UEXMachine,
+						input: ({ context }: any) => ({
+							page: context.page,
+							config: context.input.config,
+							clientId: context.clientId,
+						}),
+						onDone: "#collectReconcile",
+					},
+				},
+				unsupportedModule: {
+					invoke: {
+						src: fromPromise(async ({ input }: any) => {
+							throw new Error(
+								`Unsupported module "${input.module}" in syncUrl token`
+							);
+						}),
+						input: ({ context }: any) => ({ module: context.module }),
 					},
 				},
 			},

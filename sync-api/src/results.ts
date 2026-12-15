@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { resultsColl } from "./db";
+import { MODULES } from "./modules";
 
 export const router = Router();
 
@@ -40,6 +41,12 @@ router.get("/results", async (req, res) => {
 		if (!STATUSES.includes(status))
 			return void res.status(400).json({ error: "Unknown status" });
 		filter.status = status;
+	}
+	const module = String(req.query.module ?? "");
+	if (module) {
+		if (!MODULES.some((m) => m.code === module))
+			return void res.status(400).json({ error: "Unknown module" });
+		filter.module = module;
 	}
 	if (req.query.mismatch === "true") filter.hasMismatch = true;
 

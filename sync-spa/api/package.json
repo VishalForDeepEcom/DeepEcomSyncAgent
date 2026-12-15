@@ -1,0 +1,34 @@
+{
+	"name": "sync-spa-api",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Azure Static Web Apps managed functions API (Express behind catch-all)",
+	"main": "dist/src/functions/*.js",
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"build": "tsc",
+		"dev": "tsx watch src/local.ts",
+		"start": "tsx src/local.ts",
+		"start:functions": "npm run build && func start",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@aws-sdk/client-ec2": "^3.1190.0",
+		"@azure/functions": "^4.0.0",
+		"cookie-parser": "^1.4.7",
+		"dotenv": "^18.0.10",
+		"express": "^5.3.0",
+		"jsonwebtoken": "^9.0.3",
+		"mongodb": "^7.10.0"
+	},
+	"devDependencies": {
+		"@types/cookie-parser": "^1.4.10",
+		"@types/express": "^5.0.6",
+		"@types/jsonwebtoken": "^9.0.10",
+		"@types/node": "^26.6.12",
+		"tsx": "^4.23.16",
+		"typescript": "^5.8.3"
+	}
+}

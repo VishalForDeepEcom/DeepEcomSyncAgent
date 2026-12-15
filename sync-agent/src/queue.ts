@@ -22,7 +22,39 @@ export type Queue = {
 	coll: Collection<any>;
 	/** Persistent results (survive new sessions). One document per job id. */
 	results: Collection<any>;
+	/** Heartbeat for SPA VM status (alive if updated recently). */
+	agentStatus: Collection<any>;
 	close: () => Promise<void>;
+};
+
+const AGENT_STATUS_ID = "sync-agent";
+
+/** Upsert heartbeat so the SPA knows the agent is up (not just the VM). */
+export const touchHeartbeat = async (
+	queue: Queue,
+	status: "idle" | "running"
+) => {
+	const now = new Date();
+	await queue.agentStatus.updateOne(
+		{ _id: AGENT_STATUS_ID },
+		{
+			$set: {
+				agentId: AGENT_ID,
+				status,
+				updatedAt: now,
+			},
+		},
+		{ upsert: true }
+	);
+};
+
+/** Heartbeat status derived from whether this agent holds a RUNNING job. */
+export const touchHeartbeatAuto = async (queue: Queue) => {
+	const running = await queue.coll.countDocuments(
+		{ status: "RUNNING", claimedBy: AGENT_ID },
+		{ limit: 1 }
+	);
+	await touchHeartbeat(queue, running > 0 ? "running" : "idle");
 };
 
 export const openQueue = async (cfg: {
@@ -30,15 +62,29 @@ export const openQueue = async (cfg: {
 	db: string;
 	coll: string;
 	resultsColl: string;
+	agentStatusColl?: string;
 }): Promise<Queue> => {
 	const client = new MongoClient(cfg.uri);
 	await client.connect();
 	const db = client.db(cfg.db);
-	return {
+	let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+	const queue: Queue = {
 		coll: db.collection(cfg.coll),
 		results: db.collection(cfg.resultsColl),
-		close: () => client.close(),
+		agentStatus: db.collection(cfg.agentStatusColl || "agentStatus"),
+		close: async () => {
+			if (heartbeatTimer) clearInterval(heartbeatTimer);
+			await client.close();
+		},
 	};
+	const heartbeatMs = Number(process.env.AGENT_HEARTBEAT_MS ?? 15_000);
+	heartbeatTimer = setInterval(() => {
+		void touchHeartbeatAuto(queue).catch((err) =>
+			console.error("[queue] heartbeat failed:", err?.message ?? err)
+		);
+	}, heartbeatMs);
+	await touchHeartbeatAuto(queue);
+	return queue;
 };
 
 /** Put jobs back in the queue when their agent died or their lease ran out. */
@@ -118,8 +164,8 @@ export const reportResult = async (
 		const message = !summary
 			? "Synced (no reconciliation data was captured)"
 			: summary.hasMismatch
-				? `Synced, reconciliation has mismatches (${summary.mismatched} of ${summary.groups} groups, difference ${inr(summary.totalDifference)})`
-				: `Synced, reconciliation matched (${summary.groups} groups)`;
+				? `Synced, reconciliation has mismatches (${summary.mismatched} of ${summary.groups} rows, difference ${inr(summary.totalDifference)})`
+				: `Synced, reconciliation matched (${summary.groups} rows)`;
 		set = {
 			status: "DONE",
 			message,

@@ -4,7 +4,13 @@ import express, {
 	type Request,
 	type Response,
 } from "express";
-import { login, logout, me, requireAdmin } from "./auth";
+import {
+	googleCallback,
+	googleStart,
+	logout,
+	me,
+	requireAdmin,
+} from "./auth";
 import { config } from "./config";
 import { router as jobsRouter } from "./jobs";
 import { router as resultsRouter } from "./results";
@@ -25,9 +31,14 @@ app.use((req, res, next) => {
 	next();
 });
 
-app.post("/api/auth/login", login);
+app.get("/api/auth/google", googleStart);
+app.get("/api/auth/google/callback", (req, res, next) => {
+	void googleCallback(req, res).catch(next);
+});
 app.post("/api/auth/logout", logout);
-app.get("/api/auth/me", me);
+app.get("/api/auth/me", (req, res, next) => {
+	void me(req, res).catch(next);
+});
 app.use("/api", requireAdmin, jobsRouter);
 app.use("/api", requireAdmin, resultsRouter);
 

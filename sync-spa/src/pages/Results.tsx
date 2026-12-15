@@ -48,8 +48,8 @@ const Detail = ({ id }: { id: string }) => {
 					<thead>
 						<tr>
 							<th>Marketplace</th>
-							<th>Transaction type</th>
-							<th className="num">Transactions</th>
+							<th>{doc.module === "ST" ? "Settlement" : "Transaction type"}</th>
+							{doc.module !== "ST" && <th className="num">Transactions</th>}
 							<th className="num">Exported data</th>
 							<th className="num">Tally amount</th>
 							<th className="num">Difference</th>
@@ -60,8 +60,8 @@ const Detail = ({ id }: { id: string }) => {
 						{doc.rows.map((row) => (
 							<tr key={row.key} className={row.ok ? "" : "bad"}>
 								<td>{row.marketplace}</td>
-								<td>{row.transactionType}</td>
-								<td className="num">{row.transactions}</td>
+								<td>{row.transactionId ?? row.transactionType}</td>
+								{doc.module !== "ST" && <td className="num">{row.transactions}</td>}
 								<td className="num">{inr(row.dataAmount)}</td>
 								<td className="num">{inr(row.tallyAmount)}</td>
 								<td className="num">{inr(row.difference)}</td>
@@ -77,7 +77,9 @@ const Detail = ({ id }: { id: string }) => {
 	);
 };
 
-const EMPTY: ResultFilters = { q: "", period: "", status: "", mismatch: false, page: 1 };
+const MODULE_NAMES: Record<string, string> = { EX: "Expenses", ST: "Settlements" };
+
+const EMPTY: ResultFilters = { q: "", period: "", status: "", module: "", mismatch: false, page: 1 };
 
 export default function Results() {
 	const [filters, setFilters] = useState<ResultFilters>(EMPTY);
@@ -143,6 +145,11 @@ export default function Results() {
 						value={filters.period}
 						onChange={(e) => set({ period: e.target.value })}
 					/>
+					<select className="select" value={filters.module} onChange={(e) => set({ module: e.target.value })}>
+						<option value="">All modules</option>
+						<option value="EX">Expenses</option>
+						<option value="ST">Settlements</option>
+					</select>
 					<select className="select" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
 						<option value="">All statuses</option>
 						<option value="DONE">Done</option>
@@ -170,6 +177,7 @@ export default function Results() {
 					<thead>
 						<tr>
 							<th>Client</th>
+							<th>Module</th>
 							<th>Month</th>
 							<th>Status</th>
 							<th>Reconciliation</th>
@@ -186,6 +194,7 @@ export default function Results() {
 									<td>
 										<strong>{r.clientName}</strong> <span className="muted">{r.clientId}</span>
 									</td>
+									<td>{MODULE_NAMES[r.module] ?? r.module}</td>
 									<td>{monthLabel(r.period)}</td>
 									<td>
 										<span className={`pill ${STATUS[r.status].cls}`}>{STATUS[r.status].label}</span>
@@ -200,7 +209,7 @@ export default function Results() {
 								</tr>
 								{open === r._id && (
 									<tr>
-										<td colSpan={8} className="detailcell">
+										<td colSpan={9} className="detailcell">
 											<Detail id={r._id} />
 										</td>
 									</tr>

@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { NavLink, Outlet, useOutletContext } from "react-router-dom";
-import { api, type ModuleInfo } from "../api";
+import { api, type ModuleInfo, type VmStatus } from "../api";
 import { useAuth } from "../auth";
+import VmPanel, { isAgentReady } from "./VmPanel";
 
-export type LayoutContext = { module: ModuleInfo | undefined };
+export type LayoutContext = {
+	module: ModuleInfo | undefined;
+	agentReady: boolean;
+};
 
 export const useLayout = () => useOutletContext<LayoutContext>();
 
@@ -11,6 +15,9 @@ export default function Layout() {
 	const { user, signOut } = useAuth();
 	const [modules, setModules] = useState<ModuleInfo[]>([]);
 	const [selected, setSelected] = useState<string>("");
+	const [vm, setVm] = useState<VmStatus | null>(null);
+	const onStatus = useCallback((next: VmStatus | null) => setVm(next), []);
+	const agentReady = isAgentReady(vm);
 
 	useEffect(() => {
 		api.modules().then((list) => {
@@ -35,6 +42,8 @@ export default function Layout() {
 					<NavLink to="/jobs">Jobs</NavLink>
 					<NavLink to="/results">Results</NavLink>
 				</nav>
+				<div className="label">Agent VM</div>
+				<VmPanel onStatus={onStatus} />
 				<div className="label">Module</div>
 				{modules.map((m) => (
 					<button
@@ -59,7 +68,14 @@ export default function Layout() {
 				</div>
 			</aside>
 			<main>
-				<Outlet context={{ module: modules.find((m) => m.code === selected) } satisfies LayoutContext} />
+				<Outlet
+					context={
+						{
+							module: modules.find((m) => m.code === selected),
+							agentReady,
+						} satisfies LayoutContext
+					}
+				/>
 			</main>
 		</div>
 	);

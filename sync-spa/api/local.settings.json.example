@@ -1,0 +1,27 @@
+{
+	"IsEncrypted": false,
+	"Values": {
+		"AzureWebJobsStorage": "UseDevelopmentStorage=true",
+		"FUNCTIONS_WORKER_RUNTIME": "node",
+		"APP_URL": "http://localhost:5173",
+		"CORS_ORIGIN": "http://localhost:5173",
+		"JWT_SECRET": "",
+		"GOOGLE_CLIENT_ID": "",
+		"GOOGLE_CLIENT_SECRET": "",
+		"DEEPECOM_URL": "",
+		"JOBS_MONGO_URI": "",
+		"JOBS_DB": "",
+		"JOBS_COLL": "",
+		"USERS_MONGO_URI": "",
+		"USERS_DB": "",
+		"USERS_COLL": "",
+		"TRANS_MONGO_URI": "",
+		"TRANS_DB": "",
+		"AWS_REGION": "ap-southeast-2",
+		"AWS_ACCESS_KEY_ID": "",
+		"AWS_SECRET_ACCESS_KEY": "",
+		"EC2_INSTANCE_ID": "i-05c1f5844b65163af",
+		"AGENT_STALE_MS": "60000",
+		"AGENT_STATUS_COLL": "agentStatus"
+	}
+}

@@ -15,7 +15,7 @@ export const MODULES: ModuleDef[] = [
 	{ code: "DSR", name: "Daily sales refunds", syncModule: "UDSR", enabled: false },
 	{ code: "PR", name: "Purchases", syncModule: "PR", enabled: false },
 	{ code: "EX", name: "Expenses", syncModule: "UEX", enabled: true, collEnv: "TRANS_COLL_EX" },
-	{ code: "ST", name: "Settlements", syncModule: "UST", enabled: false },
+	{ code: "ST", name: "Settlements", syncModule: "UST", enabled: true, collEnv: "TRANS_COLL_ST" },
 ];
 
 export const findModule = (code: unknown) =>

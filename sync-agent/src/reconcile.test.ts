@@ -103,6 +103,31 @@ describe("watchReconcile", () => {
 		await emit(msg("Expense reconcile table", rows));
 		expect(holder.rows).toHaveLength(2);
 	});
+	it("reads a settlement table (transactionId, no transactions count)", async () => {
+		const { holder, emit } = watch();
+		const settlements = [
+			{ key: "ZERO_PAYMENT_ADVICE", transactionId: "ZERO_PAYMENT_ADVICE", marketplace: "FLIPKART", narration: "SETTLEMENT - ZERO_PAYMENT_ADVICE", dataAmount: 0, tallyAmount: 0, difference: 0, ok: true, status: "Matched" },
+			{ key: "26604245692", transactionId: "26604245692", marketplace: "AMAZON IN", narration: "SETTLEMENT - 26604245692", dataAmount: 2811, tallyAmount: 0, difference: -2811, ok: false, status: "Mismatch" },
+		];
+		await emit(msg("Settlement Row Counts", 2));
+		expect(holder.rows).toBeNull();
+		await emit(msg("Settlement reconcile table", JSON.stringify(settlements, null, 2)));
+		expect(holder.rows).toHaveLength(2);
+		expect(holder.rows![1]).toMatchObject({
+			key: "26604245692",
+			transactionId: "26604245692",
+			transactionType: "26604245692",
+			transactions: 0,
+			difference: -2811,
+			ok: false,
+		});
+		expect(summarizeReconcile(holder.rows!)).toMatchObject({
+			groups: 2,
+			matched: 1,
+			mismatched: 1,
+			hasMismatch: true,
+		});
+	});
 	it("does not throw on a page without events", () => {
 		expect(() => watchReconcile({}, { rows: null })).not.toThrow();
 	});

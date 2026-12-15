@@ -13,11 +13,27 @@ const uriFor = (key: string) => {
 	return value;
 };
 
+const appUrl = (
+	process.env.APP_URL?.trim() ||
+	process.env.CORS_ORIGIN?.trim() ||
+	"http://localhost:5173"
+).replace(/\/+$/, "");
+
 export const config = {
 	port: Number(process.env.PORT || 4000),
-	corsOrigin: process.env.CORS_ORIGIN?.trim() || "http://localhost:5173",
+	// Browser-facing origin of the SPA (Vite in dev). OAuth callback must land here
+	// so the session cookie is set on the same host the SPA uses.
+	appUrl,
+	corsOrigin: process.env.CORS_ORIGIN?.trim() || appUrl,
 	jwtSecret: need("JWT_SECRET"),
 	deepecomUrl: need("DEEPECOM_URL").replace(/\/+$/, ""),
+	google: {
+		clientId: need("GOOGLE_CLIENT_ID"),
+		clientSecret: need("GOOGLE_CLIENT_SECRET"),
+		redirectUri:
+			process.env.GOOGLE_REDIRECT_URI?.trim() ||
+			`${appUrl}/api/auth/google/callback`,
+	},
 	jobs: {
 		uri: uriFor("JOBS_MONGO_URI"),
 		db: need("JOBS_DB"),

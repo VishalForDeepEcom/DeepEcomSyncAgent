@@ -1,0 +1,21 @@
+{
+	"navigationFallback": {
+		"rewrite": "/index.html",
+		"exclude": [
+			"/assets/*",
+			"/*.css",
+			"/*.js",
+			"/*.wasm",
+			"/*.ico",
+			"/*.png",
+			"/*.svg",
+			"/api/*"
+		]
+	},
+	"routes": [
+		{
+			"route": "/api/*",
+			"allowedRoles": ["anonymous"]
+		}
+	]
+}

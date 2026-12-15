@@ -4,7 +4,6 @@ import { api, type User } from "./api";
 type AuthState = {
 	user: User | null;
 	loading: boolean;
-	signIn: (email: string, password: string) => Promise<void>;
 	signOut: () => Promise<void>;
 };
 
@@ -22,16 +21,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			.finally(() => setLoading(false));
 	}, []);
 
-	const signIn = async (email: string, password: string) => {
-		setUser(await api.login(email, password));
-	};
 	const signOut = async () => {
 		await api.logout().catch(() => {});
 		setUser(null);
 	};
 
 	return (
-		<AuthContext.Provider value={{ user, loading, signIn, signOut }}>
+		<AuthContext.Provider value={{ user, loading, signOut }}>
 			{children}
 		</AuthContext.Provider>
 	);

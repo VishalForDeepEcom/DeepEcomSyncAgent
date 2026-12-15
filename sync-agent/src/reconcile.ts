@@ -3,13 +3,24 @@
 // We read that log (never the screen). Depending on how the page logs it, the
 // payload is part of the same string, a second string argument, or an array.
 
-export const RECONCILE_LABEL = "Expense reconcile table";
+// Each module's wizard logs its own label (the page only logs its own module):
+//   UEX: "Expense reconcile table"
+//   UST: "Settlement reconcile table"  (rows carry transactionId + narration)
+export const RECONCILE_LABELS = [
+	"Expense reconcile table",
+	"Settlement reconcile table",
+];
 
 export type ReconcileRow = {
 	key: string;
 	marketplace: string;
+	/** Expense groups: the type. Settlements: the settlement id (so the table has something to show). */
 	transactionType: string;
+	/** Expense groups only (0 for settlements). */
 	transactions: number;
+	/** Settlements only. */
+	transactionId?: string;
+	narration?: string;
 	dataAmount: number;
 	tallyAmount: number;
 	difference: number;
@@ -38,10 +49,14 @@ const num = (v: unknown) => {
 };
 
 const normalize = (r: any): ReconcileRow => ({
-	key: String(r?.key ?? `${r?.marketplace ?? ""}::${r?.transactionType ?? ""}`),
+	key: String(
+		r?.key ?? r?.transactionId ?? `${r?.marketplace ?? ""}::${r?.transactionType ?? ""}`
+	),
 	marketplace: String(r?.marketplace ?? ""),
-	transactionType: String(r?.transactionType ?? ""),
+	transactionType: String(r?.transactionType ?? r?.transactionId ?? ""),
 	transactions: num(r?.transactions),
+	...(r?.transactionId !== undefined && { transactionId: String(r.transactionId) }),
+	...(r?.narration !== undefined && { narration: String(r.narration) }),
 	dataAmount: num(r?.dataAmount),
 	tallyAmount: num(r?.tallyAmount),
 	difference: num(r?.difference),
@@ -92,8 +107,10 @@ export const watchReconcile = (page: any, holder: ReconcileHolder) => {
 		try {
 			const args = msg.args?.() ?? [];
 			const first = args.length > 0 ? await args[0].jsonValue() : msg.text();
-			if (typeof first !== "string" || !first.startsWith(RECONCILE_LABEL)) return;
-			let payload: unknown = first.slice(RECONCILE_LABEL.length).trim();
+			if (typeof first !== "string") return;
+			const label = RECONCILE_LABELS.find((l) => first.startsWith(l));
+			if (!label) return;
+			let payload: unknown = first.slice(label.length).trim();
 			if (!payload && args.length > 1) payload = await args[1].jsonValue();
 			const rows = parseReconcilePayload(payload);
 			if (rows) holder.rows = rows;

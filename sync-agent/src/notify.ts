@@ -115,6 +115,28 @@ export const notifyLogin = (kind: string, reason: string) => {
 	});
 };
 
+/**
+ * Tally is down / not started on the VM. We do not auto-start it yet — ask a
+ * human over Chat, then keep polling. Cooldown uses LOGIN_ALERT_MS (default 30m).
+ */
+export const notifyTallyStartNeeded = (detail: string) => {
+	const kind = "Tally is not running";
+	const now = Date.now();
+	const last = lastLoginAlert.get(kind);
+	if (last !== undefined && now - last < loginCooldownMs()) return Promise.resolve();
+	lastLoginAlert.set(kind, now);
+	return post("Please start Tally on the sync VM", {
+		title: "Please start Tally on the sync VM",
+		subtitle: "Agent is waiting — jobs cannot run",
+		lines: [
+			detail,
+			"RDP into the sync VM and start TallyPrime (company logged in).",
+			"The agent keeps checking on its own; no need to restart it.",
+			where(),
+		],
+	});
+};
+
 /** Call when the logins check out, so the next outage alerts straight away. */
 export const clearLoginAlerts = () => lastLoginAlert.clear();
 
@@ -154,7 +176,7 @@ export const notifyMismatch = (
 		subtitle: jobWhen(job),
 		page: "results",
 		lines: [
-			`${summary.matched} of ${summary.groups} groups matched. Exported ${inr(summary.totalDataAmount)}, Tally ${inr(summary.totalTallyAmount)}, difference ${inr(summary.totalDifference)}.`,
+			`${summary.matched} of ${summary.groups} rows matched. Exported ${inr(summary.totalDataAmount)}, Tally ${inr(summary.totalTallyAmount)}, difference ${inr(summary.totalDifference)}.`,
 			...worst,
 			...(more > 0 ? [`...and ${more} more`] : []),
 			"The job is marked Done. The full table is on the Results page.",
