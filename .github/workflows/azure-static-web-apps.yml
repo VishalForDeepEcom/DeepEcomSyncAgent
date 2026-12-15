@@ -1,0 +1,67 @@
+name: Azure Static Web Apps CI/CD
+
+# Same pattern as deep-sapB1: SPA build + managed Functions API, one SWA deploy.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "sync-spa/**"
+      - ".github/workflows/azure-static-web-apps.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - main
+    paths:
+      - "sync-spa/**"
+      - ".github/workflows/azure-static-web-apps.yml"
+
+jobs:
+  build_and_deploy:
+    if: github.event_name == "push" || (github.event_name == "pull_request" && github.event.action != "closed")
+    runs-on: ubuntu-latest
+    name: Build and Deploy
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            sync-spa/package-lock.json
+            sync-spa/api/package-lock.json
+
+      - name: Install and build SPA
+        working-directory: sync-spa
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install API deps
+        working-directory: sync-spa/api
+        run: npm ci
+
+      # Azure builds the Functions project from api_location (tsc via package.json build).
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          skip_app_build: true
+          app_location: sync-spa/dist
+          api_location: sync-spa/api
+          output_location: ""
+
+  close_pull_request:
+    if: github.event_name == "pull_request" && github.event.action == "closed"
+    runs-on: ubuntu-latest
+    name: Close Pull Request
+    steps:
+      - name: Close Pull Request
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: close

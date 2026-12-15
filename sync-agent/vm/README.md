@@ -43,6 +43,21 @@ Then confirm the SPA chip shows **Agent ready**.
 3. Chip should go: starting → waiting for agent → **Agent ready**  
 4. Do **not** RDP unless it fails (RDP is only for debugging)
 
+## If the agent dies while the VM stays running
+
+`Start-Agent.cmd` **loops**: if `npm run start` exits, it waits 15s and starts again.
+SPA should return to **Agent ready** without Stop/Start.
+
+Reinstall the task once so the loop is active:
+
+```powershell
+cd C:\sync-agent
+.\vm\Install-AgentStartupTask.ps1 -AgentRoot "C:\sync-agent"
+Start-ScheduledTask -TaskName DeepEcomSyncAgent
+```
+
+Until then, recover with `Start-ScheduledTask -TaskName DeepEcomSyncAgent` or SPA Stop → Start VM.
+
 ## Disable later
 
 ```powershell

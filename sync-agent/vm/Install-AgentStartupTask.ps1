@@ -28,16 +28,20 @@ if (-not (Test-Path $npmCmd)) {
 	$npmCmd = Join-Path (Split-Path $node.Source) "npm.cmd"
 }
 
-# Rewrite launcher with the resolved npm path (in case Node is not under Program Files).
+# Rewrite launcher with a restart loop — if the agent crashes mid-run (Tally down,
+# Playwright error, etc.) it comes back without Stop/Start VM.
 $launcherBody = @"
 @echo off
 setlocal
 cd /d "$AgentRoot"
 if not exist "logs" mkdir "logs"
+
+:loop
 echo ==== %DATE% %TIME% boot start ====>> "logs\agent-boot.log"
 "$npmCmd" run start >> "logs\agent-boot.log" 2>&1
-echo ==== %DATE% %TIME% exited ERRORLEVEL=%ERRORLEVEL% ====>> "logs\agent-boot.log"
-endlocal
+echo ==== %DATE% %TIME% exited ERRORLEVEL=%ERRORLEVEL% — restarting in 15s ====>> "logs\agent-boot.log"
+timeout /t 15 /nobreak >nul
+goto loop
 "@
 Set-Content -Path $launcher -Value $launcherBody -Encoding ASCII
 
