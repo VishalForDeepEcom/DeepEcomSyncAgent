@@ -22,6 +22,9 @@ const labelFor = (vm: VmStatus | null, loading: boolean) => {
 	return `VM: ${power}`;
 };
 
+const waitingHint =
+	"Agent process is down. It should restart itself in ~15s if the boot task is installed; otherwise Stop VM → Start VM, or on the VM run Start-ScheduledTask DeepEcomSyncAgent.";
+
 const transitioning = (vm: VmStatus | null) =>
 	!!vm &&
 	(vm.powerState === "pending" ||
@@ -131,6 +134,9 @@ export default function VmPanel({ onStatus }: Props) {
 				>
 					RDP: {rdpHost}
 				</button>
+			)}
+			{power === "running" && vm && !vm.agent.alive && (
+				<div className="vm-hint">{waitingHint}</div>
 			)}
 			<div className="vm-actions">
 				<button className="btn" disabled={!canStart} onClick={start}>
