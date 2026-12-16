@@ -131,7 +131,7 @@ export default function NewRun() {
 	const count = selected.size;
 
 	return (
-		<>
+		<div className="page">
 			<div className="card hero">
 				<div>
 					<h1>{module?.name ?? "New run"}</h1>
@@ -223,24 +223,35 @@ export default function NewRun() {
 						Select all
 					</button>
 				</div>
-				{loading && <div className="empty">Loading clients...</div>}
-				{!loading && visible.length === 0 && <div className="empty">No clients found.</div>}
-				{!loading &&
-					visible.map((c) => (
-						<label key={c.clientId} className={`client${selectable(c) ? "" : " off"}`}>
-							<input
-								type="checkbox"
-								checked={selected.has(c.clientId)}
-								disabled={!selectable(c)}
-								onChange={() => toggle(c.clientId)}
-							/>
-							<span className="id">{c.clientId}</span>
-							<span className="name">{c.clientName}</span>
-							<span className="count">
-								{counts ? `${pendingOf(c) ?? 0} pending` : countsLoading ? "counting..." : "n/a"}
-							</span>
-						</label>
-					))}
+				<div className="list-body">
+					{loading && <div className="empty">Loading clients...</div>}
+					{!loading && visible.length === 0 && (
+						<div className="empty">No clients found.</div>
+					)}
+					{!loading &&
+						visible.map((c) => (
+							<label
+								key={c.clientId}
+								className={`client${selectable(c) ? "" : " off"}`}
+							>
+								<input
+									type="checkbox"
+									checked={selected.has(c.clientId)}
+									disabled={!selectable(c)}
+									onChange={() => toggle(c.clientId)}
+								/>
+								<span className="id">{c.clientId}</span>
+								<span className="name">{c.clientName}</span>
+								<span className="count">
+									{counts
+										? `${pendingOf(c) ?? 0} pending`
+										: countsLoading
+											? "counting..."
+											: "n/a"}
+								</span>
+							</label>
+						))}
+				</div>
 			</div>
 
 			<div className="card bar">
@@ -256,6 +267,6 @@ export default function NewRun() {
 					Create {count} job{count === 1 ? "" : "s"}
 				</button>
 			</div>
-		</>
+		</div>
 	);
 }
